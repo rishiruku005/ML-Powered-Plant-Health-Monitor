@@ -1,0 +1,51 @@
+# Install necessary libraries
+!pip install tensorflow opencv-python matplotlib
+
+import tensorflow as tf
+from tensorflow.keras.preprocessing import image
+import numpy as np
+import cv2
+import matplotlib.pyplot as plt
+from google.colab import files
+
+# Load a pre-trained MobileNetV2 model
+model = tf.keras.applications.MobileNetV2(weights='imagenet')
+
+# Function to preprocess the image
+def preprocess_image(img_path):
+    img = image.load_img(img_path, target_size=(224, 224))  # Resize to the model's input size
+    img_array = image.img_to_array(img)  # Convert to array
+    img_array = np.expand_dims(img_array, axis=0)  # Add batch dimension
+    img_array = tf.keras.applications.mobilenet_v2.preprocess_input(img_array)  # Preprocess
+    return img_array
+
+# Function to predict plant health
+def predict_health(img_path):
+    # Preprocess the image
+    img_array = preprocess_image(img_path)
+
+    # Perform prediction
+    predictions = model.predict(img_array)
+    decoded_predictions = tf.keras.applications.mobilenet_v2.decode_predictions(predictions, top=3)[0]
+
+    # Display predictions
+    print("Predictions:")
+    for i, (imagenet_id, label, score) in enumerate(decoded_predictions):
+        print(f"{i + 1}: {label} ({score:.2f})")
+
+    # Display the image with Matplotlib
+    img = cv2.cvtColor(cv2.imread(img_path), cv2.COLOR_BGR2RGB)  # Convert BGR to RGB
+    plt.imshow(img)
+    plt.axis('off')
+    plt.title("Input Image")
+    plt.show()
+
+# Upload an image
+print("Please upload an image.")
+uploaded = files.upload()
+
+# Get the uploaded file path
+img_path = list(uploaded.keys())[0]
+
+# Run the prediction
+predict_health(img_path)
